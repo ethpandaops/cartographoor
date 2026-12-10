@@ -221,6 +221,15 @@ discovery:
                 prysm: "6.1.3"
                 teku: "25.10.0"
                 tysm: "0.43.0"
+            gloas:
+              epoch: 143616
+              minClientVersions:
+                grandine: "3.0.0-rc.5"
+                lighthouse: "8.4.0-rc.1"
+                lodestar: "2.0.0"
+                nimbus: "26.11.2"
+                prysm: "7.4.0"
+                teku: "26.11.1"
         blobSchedule:
         - epoch: 52480
           maxBlobsPerBlock: 15
