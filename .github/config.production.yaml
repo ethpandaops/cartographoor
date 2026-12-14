@@ -240,6 +240,16 @@ discovery:
   github:
     # List of repositories to check for networks
     repositories:
+      - name: ethpandaops/hegota-devnets
+        namePrefix: hegota-
+        displayName: Hegota Devnets
+        description: "Hegota upgrade devnets, headlined by frame transactions (EIP-8141) that add a transaction type made of frames separating validation, payment and execution, enabling native account abstraction."
+        image: https://ethpandaops.io/img/bal.jpg
+        links:
+          - title: "EIP-8081: Hegota Network Upgrade Meta Thread"
+            url: "https://ethereum-magicians.org/t/eip-8081-hegota-network-upgrade-meta-thread/26876"
+          - title: "EIP-8141: Frame Transaction"
+            url: "https://eips.ethereum.org/EIPS/eip-8141"
       - name: ethpandaops/daisugi-devnets
         namePrefix: daisugi-
         displayName: Daisugi Devnets
