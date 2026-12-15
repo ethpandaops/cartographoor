@@ -170,6 +170,16 @@ discovery:
                 prysm: "7.2.0"
                 teku: "26.9.1"
                 tysm: "1.1.0"
+          execution:
+            amsterdam:
+              timestamp: 1791294816
+              minClientVersions:
+                besu: "26.9.0"
+                erigon: "3.7.1"
+                ethrex: "29.0.1"
+                geth: "1.17.7"
+                nethermind: "2.1.0"
+                reth: "2.7.0"
         blobSchedule:
         - epoch: 274176
           maxBlobsPerBlock: 15
