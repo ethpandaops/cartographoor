@@ -230,6 +230,16 @@ discovery:
                 nimbus: "26.11.2"
                 prysm: "7.4.0"
                 teku: "26.11.1"
+          execution:
+            amsterdam:
+              timestamp: 1797361944
+              minClientVersions:
+                besu: "26.11.3"
+                erigon: "3.8.3"
+                ethrex: "33.0.0"
+                geth: "1.17.11"
+                nethermind: "2.3.0"
+                reth: "2.12.0"
         blobSchedule:
         - epoch: 52480
           maxBlobsPerBlock: 15

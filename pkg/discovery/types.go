@@ -157,8 +157,9 @@ type ConsensusForkConfig struct {
 
 // ExecutionForkConfig represents configuration for a specific execution layer fork.
 type ExecutionForkConfig struct {
-	Block     uint64 `json:"block" mapstructure:"block"`
-	Timestamp uint64 `json:"timestamp,omitempty" mapstructure:"timestamp"`
+	Block             uint64            `json:"block" mapstructure:"block"`
+	Timestamp         uint64            `json:"timestamp,omitempty" mapstructure:"timestamp"`
+	MinClientVersions map[string]string `json:"minClientVersions,omitempty" mapstructure:"minClientVersions"`
 }
 
 // Config represents the configuration for the discovery service.
