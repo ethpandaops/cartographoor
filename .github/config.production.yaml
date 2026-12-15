@@ -177,7 +177,7 @@ discovery:
                 besu: "26.9.0"
                 erigon: "3.7.1"
                 ethrex: "29.0.1"
-                geth: "1.17.7"
+                geth: "1.17.6"
                 nethermind: "2.1.0"
                 reth: "2.7.0"
         blobSchedule:
@@ -234,11 +234,13 @@ discovery:
             gloas:
               epoch: 143616
               minClientVersions:
+                ethlambda: "2.0.0"
                 grandine: "3.0.0-rc.5"
                 lighthouse: "8.4.0-rc.1"
                 lodestar: "2.0.0"
                 nimbus: "26.11.2"
                 prysm: "7.4.0"
+                silver: "0.1.0-alpha.25"
                 teku: "26.11.1"
           execution:
             amsterdam:
