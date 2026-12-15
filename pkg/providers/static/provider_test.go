@@ -194,6 +194,15 @@ func TestProvider_DiscoverWithForks(t *testing.T) {
 							},
 						},
 					},
+					Execution: map[string]discovery.ExecutionForkConfig{
+						"amsterdam": {
+							Timestamp: 1797361944,
+							MinClientVersions: map[string]string{
+								"geth": "1.17.11",
+								"reth": "2.12.0",
+							},
+						},
+					},
 				},
 			},
 		}
@@ -212,6 +221,12 @@ func TestProvider_DiscoverWithForks(t *testing.T) {
 		assert.Equal(t, "7.0.0", electra.MinClientVersions["lighthouse"])
 		assert.Equal(t, "6.0.0", electra.MinClientVersions["prysm"])
 		assert.Equal(t, "25.4.1", electra.MinClientVersions["teku"])
+
+		require.Contains(t, network.Forks.Execution, "amsterdam")
+		amsterdam := network.Forks.Execution["amsterdam"]
+		assert.Equal(t, uint64(1797361944), amsterdam.Timestamp)
+		assert.Equal(t, "1.17.11", amsterdam.MinClientVersions["geth"])
+		assert.Equal(t, "2.12.0", amsterdam.MinClientVersions["reth"])
 	})
 
 	t.Run("network without fork configuration", func(t *testing.T) {
