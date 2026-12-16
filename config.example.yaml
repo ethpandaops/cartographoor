@@ -28,6 +28,17 @@ discovery:
           - title: "EOF Specification"
             url: "https://notes.ethereum.org/@ipsilon/evm-object-format-overview"
 
+      # Example of a repository with one directory per network under networks/<family>/<short>/.
+      # Networks are named by network.yaml (e.g. "pilot-devnet-0"), and each family gets its own
+      # network metadata entry, so displayName/description/image/links go on families, not the repository.
+      - name: ethpandaops/ethereum-devnets
+        layout: networks
+        families:
+          - name: pilot
+            displayName: Pilot Devnets
+            description: "Pilot devnets for the ethereum-devnets setup."
+            image: "https://ethpandaops.io/img/bal.jpg"
+
     # GitHub API token (REQUIRED)
     # token: ghp_your_github_token
 

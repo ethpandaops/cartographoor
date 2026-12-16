@@ -78,7 +78,8 @@ var specialServicePatterns = map[string]func(string) string{
 func (p *Provider) getServiceURLs(ctx context.Context, domain string) *discovery.ServiceURLs {
 	services := &discovery.ServiceURLs{}
 	client := &http.Client{
-		Timeout: 2 * time.Second, // Short timeout for quick checks.
+		Transport: p.httpClient.Transport,
+		Timeout:   2 * time.Second, // Short timeout for quick checks.
 	}
 
 	p.log.WithField("domain", domain).Debug("Checking service URLs")

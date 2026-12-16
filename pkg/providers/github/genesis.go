@@ -1,9 +1,7 @@
 package github
 
 import (
-	"context"
 	"fmt"
-	"path"
 	"strconv"
 	"strings"
 
@@ -18,29 +16,14 @@ type chainTiming struct {
 	slotDurationSeconds uint64
 }
 
-// parseConfigYAML extracts chainId, genesisTime, genesisDelay, fork epochs and blob schedule from config.yaml file.
+// parseConfigYAML extracts chainId, genesisTime, genesisDelay, fork epochs and blob schedule from config.yaml content.
 func (p *Provider) parseConfigYAML(
-	ctx context.Context,
-	owner, repo, networkName string,
+	content []byte,
+	networkName string,
 ) (chainID uint64, genesisTime uint64, genesisDelay uint64, forks *discovery.ForksConfig, blobSchedule []discovery.BlobSchedule, err error) {
-	// Construct path to config.yaml
-	configPath := path.Join(networkConfigDir, networkName, "metadata", "config.yaml")
-
-	// Try to get file content
-	fileContent, _, _, err := p.githubClient.Repositories.GetContents(ctx, owner, repo, configPath, nil)
-	if err != nil {
-		return 0, 0, 0, nil, nil, fmt.Errorf("failed to get config.yaml: %w", err)
-	}
-
-	// Decode content
-	content, err := fileContent.GetContent()
-	if err != nil {
-		return 0, 0, 0, nil, nil, fmt.Errorf("failed to decode config.yaml content: %w", err)
-	}
-
 	// Parse YAML
 	var configData map[string]any
-	if yamlErr := yaml.Unmarshal([]byte(content), &configData); yamlErr != nil {
+	if yamlErr := yaml.Unmarshal(content, &configData); yamlErr != nil {
 		return 0, 0, 0, nil, nil, fmt.Errorf("failed to parse config.yaml: %w", yamlErr)
 	}
 

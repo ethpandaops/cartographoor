@@ -175,3 +175,41 @@ func TestDiscoveryService_NoProviders(t *testing.T) {
 	// Just cancel the main context instead
 	cancel()
 }
+
+func TestBuildNetworkMetadata_NetworksLayout(t *testing.T) {
+	var cfg Config
+
+	cfg.GitHub.Repositories = []GitHubRepositoryConfig{
+		{
+			Name:   "ethpandaops/ethereum-devnets",
+			Layout: RepositoryLayoutNetworks,
+			Families: []GitHubFamilyConfig{
+				{Name: "pilot", DisplayName: "Pilot Devnets", Description: "Pilot", Image: "pilot.jpg"},
+			},
+		},
+		{Name: "ethpandaops/fusaka-devnets", NamePrefix: "fusaka-", DisplayName: "Fusaka Devnets"},
+	}
+
+	networks := map[string]Network{
+		"pilot-devnet-0":  {Name: "devnet-0", Repository: "ethpandaops/ethereum-devnets", Path: "networks/pilot/devnet-0", Status: "active"},
+		"pilot-devnet-1":  {Name: "devnet-1", Repository: "ethpandaops/ethereum-devnets", Path: "networks/pilot/devnet-1", Status: "inactive"},
+		"fusaka-devnet-5": {Name: "devnet-5", Repository: "ethpandaops/fusaka-devnets", Path: "network-configs/devnet-5", Status: "active"},
+	}
+
+	metadata := buildNetworkMetadata(cfg, networks)
+
+	assert.Len(t, metadata, 2, "a networks layout repository gets one entry per family, none of its own")
+
+	pilot := metadata["pilot"]
+	assert.Equal(t, "Pilot Devnets", pilot.DisplayName)
+	assert.Equal(t, "Pilot", pilot.Description)
+	assert.Equal(t, "pilot.jpg", pilot.Image)
+	assert.Equal(t, 2, pilot.Stats.TotalNetworks)
+	assert.Equal(t, 1, pilot.Stats.ActiveNetworks)
+	assert.Equal(t, 1, pilot.Stats.InactiveNetworks)
+	assert.ElementsMatch(t, []string{"devnet-0", "devnet-1"}, pilot.Stats.NetworkNames)
+
+	fusaka := metadata["fusaka"]
+	assert.Equal(t, "Fusaka Devnets", fusaka.DisplayName)
+	assert.Equal(t, []string{"devnet-5"}, fusaka.Stats.NetworkNames)
+}

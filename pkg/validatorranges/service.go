@@ -93,14 +93,22 @@ func (s *Service) processNetwork(ctx context.Context, networkName string, networ
 
 // buildNetworkRanges gathers every validator range source for a network, or returns nil when none has data.
 func (s *Service) buildNetworkRanges(ctx context.Context, networkName string, network discovery.Network) *ValidatorRanges {
-	// Fetch from ethpandaops repository
-	ethpandaopsRanges, err := s.fetchEthpandaopsRanges(ctx, networkName, network)
-	if err != nil {
-		s.logger.WithFields(logrus.Fields{
-			"network": networkName,
-			"error":   err,
-		}).Warn("Failed to fetch ethpandaops ranges")
-		// Continue even if ethpandaops fetch fails
+	var (
+		ethpandaopsRanges *ValidatorRanges
+		err               error
+	)
+
+	// Fetch from the ethpandaops repository's ansible inventory. Networks layout repositories have none; their config
+	// service below is their only ethpandaops source.
+	if network.Family() == "" {
+		ethpandaopsRanges, err = s.fetchEthpandaopsRanges(ctx, networkName, network)
+		if err != nil {
+			s.logger.WithFields(logrus.Fields{
+				"network": networkName,
+				"error":   err,
+			}).Warn("Failed to fetch ethpandaops ranges")
+			// Continue even if ethpandaops fetch fails
+		}
 	}
 
 	// Fetch from additional sources if configured

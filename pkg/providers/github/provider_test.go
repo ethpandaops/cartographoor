@@ -2,9 +2,14 @@ package github
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"path"
+	"strings"
 	"testing"
 	"time"
 
@@ -487,4 +492,220 @@ func mockGitHubAPIWithStatus(t *testing.T) *httptest.Server {
 	server := httptest.NewServer(mux)
 
 	return server
+}
+
+func TestProvider_DiscoverNetworksLayout(t *testing.T) {
+	const (
+		siteConfigYAML = `DEPOSIT_CHAIN_ID: 707478177
+MIN_GENESIS_TIME: 1797368049
+GENESIS_DELAY: 60
+ELECTRA_FORK_EPOCH: 0
+FULU_FORK_EPOCH: 0
+GLOAS_FORK_EPOCH: 1
+HEZE_FORK_EPOCH: 18446744073709551615
+`
+		repoConfigYAML = `DEPOSIT_CHAIN_ID: 1234
+MIN_GENESIS_TIME: 1797368049
+GLOAS_FORK_EPOCH: 1
+`
+		treeURL = "https://github.com/ethpandaops/ethereum-devnets/tree/master/networks/pilot/devnet-0"
+	)
+
+	testCases := []struct {
+		name          string
+		configSiteUp  bool
+		expectedChain uint64
+	}{
+		{name: "reads config.yaml from the config site", configSiteUp: true, expectedChain: 707478177},
+		{name: "falls back to the repository config.yaml", configSiteUp: false, expectedChain: 1234},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			log := logrus.New()
+
+			// Everything outside GitHub: the config site, dora, and hive are up; every other service is down.
+			provider, err := NewProvider(log, &http.Client{Transport: roundTripFunc(func(r *http.Request) *http.Response {
+				switch r.URL.Host + r.URL.Path {
+				case "config.pilot-devnet-0.ethpandaops.io/metadata/config.yaml":
+					if tc.configSiteUp {
+						return textResponse(r, http.StatusOK, siteConfigYAML)
+					}
+
+					return textResponse(r, http.StatusServiceUnavailable, "")
+				case "dora.pilot-devnet-0.ethpandaops.io", "hive.ethpandaops.io/pilot-devnet-0/listing.jsonl":
+					return textResponse(r, http.StatusOK, "")
+				}
+
+				return textResponse(r, http.StatusNotFound, "")
+			})})
+			require.NoError(t, err)
+
+			ts := mockNetworksLayoutAPI(t, repoConfigYAML)
+			defer ts.Close()
+
+			provider.githubClient = gh.NewClient(&http.Client{Transport: &mockTransport{URL: ts.URL}})
+
+			networks, err := provider.Discover(context.Background(), discovery.Config{
+				GitHub: struct {
+					Repositories []discovery.GitHubRepositoryConfig `mapstructure:"repositories"`
+					Token        string                             `mapstructure:"token"`
+				}{
+					Repositories: []discovery.GitHubRepositoryConfig{
+						{Name: "ethpandaops/ethereum-devnets", Layout: discovery.RepositoryLayoutNetworks},
+					},
+					Token: "dummy-token",
+				},
+			})
+			require.NoError(t, err)
+			require.Len(t, networks, 2)
+
+			pilot, ok := networks["pilot-devnet-0"]
+			require.True(t, ok, "networks are keyed by the name in network.yaml")
+			assert.Equal(t, "devnet-0", pilot.Name)
+			assert.Equal(t, "pilot", pilot.Family())
+			assert.Equal(t, "ethpandaops/ethereum-devnets", pilot.Repository)
+			assert.Equal(t, "networks/pilot/devnet-0", pilot.Path)
+			assert.Equal(t, treeURL, pilot.URL)
+			assert.Equal(t, "active", pilot.Status)
+			assert.True(t, pilot.SelfHostedDNS)
+			assert.Equal(t, "https://hive.ethpandaops.io/#/group/pilot-devnet-0", pilot.HiveURL)
+			assert.Equal(t, tc.expectedChain, pilot.ChainID)
+
+			require.NotNil(t, pilot.Forks)
+			assert.Equal(t, discovery.ConsensusForkConfig{Epoch: 1, Timestamp: 1797368049 + 32*12}, pilot.Forks.Consensus["gloas"])
+
+			require.NotNil(t, pilot.GenesisConfig)
+			assert.Equal(t, []discovery.ConfigFile{{
+				Path: "/api/v1/nodes/validator-ranges",
+				URL:  "https://config.pilot-devnet-0.ethpandaops.io/api/v1/nodes/validator-ranges",
+			}}, pilot.GenesisConfig.API)
+			assert.Equal(t, []discovery.ConfigFile{{
+				Path: "/metadata/config.yaml",
+				URL:  "https://config.pilot-devnet-0.ethpandaops.io/metadata/config.yaml",
+			}}, pilot.GenesisConfig.Metadata)
+
+			require.NotNil(t, pilot.ServiceURLs)
+			assert.Equal(t, discovery.ServiceURLs{
+				Dora:       "https://dora.pilot-devnet-0.ethpandaops.io",
+				DevnetSpec: treeURL + "/config/network-config",
+			}, *pilot.ServiceURLs)
+
+			// network.yaml overrides the repository's default images, and adds ones the defaults lack.
+			require.NotNil(t, pilot.Images)
+			assert.Equal(t, "https://github.com/ethpandaops/ethereum-devnets/blob/master/networks/pilot/devnet-0/network.yaml", pilot.Images.URL)
+			assert.Equal(t, []discovery.ClientImage{
+				{Name: "lighthouse", Version: "v8.4.0-rc.1"},
+				{Name: "geth", Version: "stable"},
+				{Name: "ethrex", Version: "33.0.0"},
+			}, pilot.Images.Clients)
+			assert.Equal(t, []discovery.ToolImage{{Name: "dora", Version: "v1.2.3"}}, pilot.Images.Tools)
+
+			// A network without rendered Kubernetes apps has nothing deployed.
+			undeployed := networks["pilot-devnet-1"]
+			assert.Equal(t, "devnet-1", undeployed.Name)
+			assert.Equal(t, "inactive", undeployed.Status)
+			assert.Nil(t, undeployed.ServiceURLs)
+			assert.Nil(t, undeployed.GenesisConfig)
+			assert.Zero(t, undeployed.ChainID)
+		})
+	}
+}
+
+type roundTripFunc func(*http.Request) *http.Response
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) {
+	return f(r), nil
+}
+
+func textResponse(r *http.Request, status int, body string) *http.Response {
+	return &http.Response{
+		StatusCode: status,
+		Header:     http.Header{},
+		Body:       io.NopCloser(strings.NewReader(body)),
+		Request:    r,
+	}
+}
+
+// mockNetworksLayoutAPI serves ethpandaops/ethereum-devnets with a deployed pilot-devnet-0 and an undeployed
+// pilot-devnet-1.
+func mockNetworksLayoutAPI(t *testing.T, repoConfigYAML string) *httptest.Server {
+	t.Helper()
+
+	const (
+		repoURL  = "https://github.com/ethpandaops/ethereum-devnets"
+		contents = "/ethpandaops/ethereum-devnets/contents/"
+	)
+
+	dirs := map[string]string{
+		"networks": `[
+			{"name": "pilot", "type": "dir", "html_url": "` + repoURL + `/tree/master/networks/pilot"},
+			{"name": "README.md", "type": "file", "html_url": "` + repoURL + `/blob/master/networks/README.md"}
+		]`,
+		"networks/pilot": `[
+			{"name": "devnet-0", "type": "dir", "html_url": "` + repoURL + `/tree/master/networks/pilot/devnet-0"},
+			{"name": "devnet-1", "type": "dir", "html_url": "` + repoURL + `/tree/master/networks/pilot/devnet-1"}
+		]`,
+	}
+
+	files := map[string]string{
+		"defaults/images.yaml": `default_ethereum_client_images:
+  lighthouse: sigp/lighthouse:latest
+  geth: ethereum/client-go:stable
+
+default_tooling_images:
+  dora: ethpandaops/dora:master-latest
+`,
+		"networks/pilot/devnet-0/network.yaml": `name: pilot-devnet-0
+genesis:
+  validators: 1000
+  forks: {electra: 0, fulu: 0, gloas: 1}
+nodes:
+  lighthouse-geth-1: {cloud: digitalocean, validators: [0-250]}
+  buildoor-lighthouse-geth-1: {cloud: digitalocean, builder_index: 0}
+tooling: [dora, checkpointz, dugtrio, erpc]
+images:
+  lighthouse: sigp/lighthouse:v8.4.0-rc.1
+  ethrex: ghcr.io/lambdaclass/ethrex:33.0.0
+  dora: ethpandaops/dora:v1.2.3
+`,
+		"networks/pilot/devnet-0/kubernetes/config/values.yaml": `chainId: 707478177
+config:
+    enabled: true
+    files:
+        - path: /metadata/config.yaml
+          target: /pilot-devnet-0/config/config.yaml
+        - path: /api/v1/nodes/validator-ranges
+          target: /pilot-devnet-0/validator-ranges.json
+domain: pilot-devnet-0.ethpandaops.io
+network: pilot-devnet-0
+`,
+		"networks/pilot/devnet-0/config/network-config/config.yaml": repoConfigYAML,
+		"networks/pilot/devnet-1/network.yaml":                      "name: pilot-devnet-1\n",
+	}
+
+	mux := http.NewServeMux()
+
+	for dir, listing := range dirs {
+		mux.HandleFunc(contents+dir, func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(listing))
+		})
+	}
+
+	for file, content := range files {
+		mux.HandleFunc(contents+file, func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]string{
+				"type":     "file",
+				"name":     path.Base(file),
+				"path":     file,
+				"encoding": "base64",
+				"content":  base64.StdEncoding.EncodeToString([]byte(content)),
+				"html_url": repoURL + "/blob/master/" + file,
+			})
+		})
+	}
+
+	return httptest.NewServer(mux)
 }

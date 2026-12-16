@@ -2,6 +2,7 @@ package discovery
 
 import (
 	"context"
+	"strings"
 	"time"
 )
 
@@ -117,6 +118,10 @@ type Result struct {
 	Providers       []ProviderInfo                `json:"providers"`
 }
 
+// RepositoryLayoutNetworks is the layout of repositories such as ethpandaops/ethereum-devnets, which keep each network
+// in networks/<family>/<short>/ and name it <family>-<short>. Repositories without a layout use network-configs/<network>/.
+const RepositoryLayoutNetworks = "networks"
+
 // GitHubRepositoryConfig represents the configuration for a GitHub repository source.
 type GitHubRepositoryConfig struct {
 	Name        string `mapstructure:"name"`
@@ -125,6 +130,33 @@ type GitHubRepositoryConfig struct {
 	Description string `mapstructure:"description"`
 	Image       string `mapstructure:"image"`
 	Links       []Link `mapstructure:"links"`
+	// Layout is "" for network-configs/<network>/ repositories, or RepositoryLayoutNetworks.
+	Layout string `mapstructure:"layout"`
+	// Families describe the network families of a RepositoryLayoutNetworks repository. Each family gets its own
+	// networkMetadata entry, keyed by its name, in place of the repository-level namePrefix, displayName,
+	// description, image, and links.
+	Families []GitHubFamilyConfig `mapstructure:"families"`
+}
+
+// GitHubFamilyConfig describes one network family, such as "pilot" for networks/pilot/*, in a repository with the
+// networks layout.
+type GitHubFamilyConfig struct {
+	Name        string `mapstructure:"name"`
+	DisplayName string `mapstructure:"displayName"`
+	Description string `mapstructure:"description"`
+	Image       string `mapstructure:"image"`
+	Links       []Link `mapstructure:"links"`
+}
+
+// Family returns the family of a network discovered in a repository with the networks layout, such as "pilot" for
+// networks/pilot/devnet-0, or "" for any other network.
+func (n Network) Family() string {
+	parts := strings.Split(n.Path, "/")
+	if len(parts) != 3 || parts[0] != RepositoryLayoutNetworks {
+		return ""
+	}
+
+	return parts[1]
 }
 
 // StaticNetworkConfig represents the configuration for a static network.

@@ -115,28 +115,7 @@ func (p *Provider) parseImagesYaml(content, networkName string) ([]discovery.Cli
 					continue
 				}
 
-				// Extract version from the full image tag
-				version := ""
-
-				if strings.Contains(fullImage, ":") {
-					// Normal case - extract version from after colon
-					imageParts := strings.Split(fullImage, ":")
-					if len(imageParts) > 1 {
-						version = imageParts[len(imageParts)-1]
-					}
-				} else {
-					// If the value doesn't contain a colon:
-					if strings.HasPrefix(fullImage, "docker.") {
-						// For docker URLs without a tag, use the last path segment as version
-						urlParts := strings.Split(fullImage, "/")
-						if len(urlParts) > 0 {
-							version = urlParts[len(urlParts)-1]
-						}
-					} else {
-						// For simple values like "electra", use as version
-						version = fullImage
-					}
-				}
+				version := imageVersion(fullImage)
 
 				if inClientSection {
 					clients = append(clients, discovery.ClientImage{
@@ -154,4 +133,24 @@ func (p *Provider) parseImagesYaml(content, networkName string) ([]discovery.Cli
 	}
 
 	return clients, tools
+}
+
+// imageVersion extracts the version from a full image reference, such as v8.4.0 from sigp/lighthouse:v8.4.0.
+func imageVersion(fullImage string) string {
+	if strings.Contains(fullImage, ":") {
+		// Normal case - extract version from after colon
+		imageParts := strings.Split(fullImage, ":")
+
+		return imageParts[len(imageParts)-1]
+	}
+
+	// For docker URLs without a tag, use the last path segment as version
+	if strings.HasPrefix(fullImage, "docker.") {
+		urlParts := strings.Split(fullImage, "/")
+
+		return urlParts[len(urlParts)-1]
+	}
+
+	// For simple values like "electra", use as version
+	return fullImage
 }

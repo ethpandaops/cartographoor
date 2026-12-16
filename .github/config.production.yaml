@@ -262,6 +262,13 @@ discovery:
   github:
     # List of repositories to check for networks
     repositories:
+      - name: ethpandaops/ethereum-devnets
+        layout: networks
+        families:
+          - name: pilot
+            displayName: Pilot Devnets
+            description: "Pilot devnets for the new ethereum-devnets setup, where each devnet is one network.yaml that CI compiles into signed bundles that every node pulls and applies."
+            image: https://ethpandaops.io/img/bal.jpg
       - name: ethpandaops/hegota-devnets
         namePrefix: hegota-
         displayName: Hegota Devnets

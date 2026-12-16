@@ -290,8 +290,24 @@ func (s *Service) executeDiscovery(ctx context.Context) (Result, error) {
 func buildNetworkMetadata(config Config, networks map[string]Network) map[string]RepositoryMetadata {
 	metadata := make(map[string]RepositoryMetadata)
 
-	// First pass: create metadata entries for each repository
+	// First pass: create metadata entries for each repository, or for each family of a networks layout repository
 	for _, repo := range config.GitHub.Repositories {
+		if repo.Layout == RepositoryLayoutNetworks {
+			for _, family := range repo.Families {
+				metadata[family.Name] = RepositoryMetadata{
+					DisplayName: family.DisplayName,
+					Description: family.Description,
+					Links:       family.Links,
+					Image:       family.Image,
+					Stats: Stats{
+						NetworkNames: []string{},
+					},
+				}
+			}
+
+			continue
+		}
+
 		// Use the repository name prefix (e.g., "eof-") as the key in network_metadata
 		// If there's no prefix, use the repo name
 		metadataKey := repo.NamePrefix
@@ -331,10 +347,14 @@ func buildNetworkMetadata(config Config, networks map[string]Network) map[string
 			continue
 		}
 
-		// Extract repository name prefix from network name
-		var metadataKey string
+		// Networks from a networks layout repository belong to their family; others to their repository's name prefix
+		metadataKey := network.Family()
 
 		for _, repo := range config.GitHub.Repositories {
+			if metadataKey != "" {
+				break
+			}
+
 			prefix := repo.NamePrefix
 			if prefix != "" && strings.HasPrefix(netName, prefix) {
 				metadataKey = strings.TrimSuffix(prefix, "-")

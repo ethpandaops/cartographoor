@@ -3,6 +3,7 @@ package github
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"path"
 	"strings"
@@ -26,7 +27,12 @@ type NetworkConfig struct {
 	Domain        string
 	HiveURL       string
 	SelfHostedDNS bool
-	Images        struct {
+	// ConfigYAMLURL, when set, is where config.yaml is read first; ConfigYAMLPath is its path in the repository.
+	ConfigYAMLURL  string
+	ConfigYAMLPath string
+	// DevnetSpec, when set, replaces the devnetSpec URL derived from the domain.
+	DevnetSpec string
+	Images     struct {
 		URL     string
 		Clients []discovery.ClientImage
 		Tools   []discovery.ToolImage
@@ -52,26 +58,15 @@ func (p *Provider) checkSelfHostedDNS(
 	return false
 }
 
-// checkHiveAvailability checks if the hive is available for a network.
+// checkHiveAvailability checks if the hive is available for a hive group, such as fusaka-devnet-5.
 func (p *Provider) checkHiveAvailability(
 	ctx context.Context,
-	owner, repo, networkName string,
+	group string,
 ) (string, error) {
-	// Example: fusaka-devnets -> fusaka
-	devnetid := strings.ReplaceAll(repo, "-devnets", "")
-
-	hiveURL := fmt.Sprintf(
-		"https://hive.ethpandaops.io/#/group/%s-%s",
-		devnetid,
-		networkName,
-	)
+	hiveURL := fmt.Sprintf("https://hive.ethpandaops.io/#/group/%s", group)
 
 	// Check if the hive test listing file is available.
-	hiveListingURL := fmt.Sprintf(
-		"https://hive.ethpandaops.io/%s-%s/listing.jsonl",
-		devnetid,
-		networkName,
-	)
+	hiveListingURL := fmt.Sprintf("https://hive.ethpandaops.io/%s/listing.jsonl", group)
 
 	resp, err := p.httpClient.Get(hiveListingURL)
 	if err != nil {
@@ -81,10 +76,54 @@ func (p *Provider) checkHiveAvailability(
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("hive is not available for network: %s", networkName)
+		return "", fmt.Errorf("hive is not available for group: %s", group)
 	}
 
 	return hiveURL, nil
+}
+
+// loadConfigYAML reads a network's config.yaml from ConfigYAMLURL when set, falling back to the repository.
+func (p *Provider) loadConfigYAML(ctx context.Context, config *NetworkConfig) ([]byte, error) {
+	if config.ConfigYAMLURL != "" {
+		content, err := p.fetchURL(ctx, config.ConfigYAMLURL)
+		if err == nil {
+			return content, nil
+		}
+
+		p.log.WithError(err).WithField("network", config.PrefixedName).Debug("Failed to fetch config.yaml, reading it from the repository")
+	}
+
+	fileContent, _, _, err := p.githubClient.Repositories.GetContents(ctx, config.Owner, config.Repo, config.ConfigYAMLPath, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get config.yaml: %w", err)
+	}
+
+	content, err := fileContent.GetContent()
+	if err != nil {
+		return nil, fmt.Errorf("failed to decode config.yaml content: %w", err)
+	}
+
+	return []byte(content), nil
+}
+
+// fetchURL downloads a URL and fails on any status other than 200.
+func (p *Provider) fetchURL(ctx context.Context, url string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+
+	resp, err := p.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch %s: %w", url, err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("unexpected status code %d from %s", resp.StatusCode, url)
+	}
+
+	return io.ReadAll(resp.Body)
 }
 
 // getNetworkConfigs gets the config files and domain for an active network.
@@ -122,6 +161,9 @@ func (p *Provider) createNetwork(ctx context.Context, config *NetworkConfig) dis
 		if config.Domain != "" {
 			// Add service URLs
 			network.ServiceURLs = p.getServiceURLs(ctx, config.Domain)
+			if config.DevnetSpec != "" {
+				network.ServiceURLs.DevnetSpec = config.DevnetSpec
+			}
 
 			// Add GenesisConfig if we have config files
 			if len(config.ConfigFiles) > 0 {
@@ -144,7 +186,14 @@ func (p *Provider) createNetwork(ctx context.Context, config *NetworkConfig) dis
 		}
 
 		// Try to extract chainId, genesisTime, genesisDelay, fork epochs and blob schedule from config.yaml
-		chainID, genesisTime, genesisDelay, forks, blobSchedule, err := p.parseConfigYAML(ctx, config.Owner, config.Repo, config.Name)
+		configYAML, err := p.loadConfigYAML(ctx, config)
+		if err != nil {
+			p.log.WithError(err).WithField("network", config.Name).Debug("Failed to load config.yaml")
+
+			return network
+		}
+
+		chainID, genesisTime, genesisDelay, forks, blobSchedule, err := p.parseConfigYAML(configYAML, config.Name)
 		if err == nil {
 			// Set the ChainID in the Network struct
 			network.ChainID = chainID

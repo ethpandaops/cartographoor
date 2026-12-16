@@ -98,7 +98,16 @@ func (p *Provider) discoverRepositoryNetworks(
 		"owner":      owner,
 		"repo":       repo,
 		"namePrefix": namePrefix,
+		"layout":     repoConfig.Layout,
 	}).Info("Discovering networks in repository")
+
+	switch repoConfig.Layout {
+	case "":
+	case discovery.RepositoryLayoutNetworks:
+		return p.discoverNetworksLayout(ctx, githubClient, repoPath, owner, repo)
+	default:
+		return nil, fmt.Errorf("unknown repository layout %q", repoConfig.Layout)
+	}
 
 	// Check if network-configs directory exists
 	netConfigPath := networkConfigDir
@@ -117,13 +126,14 @@ func (p *Provider) discoverRepositoryNetworks(
 		}
 
 		networkConfig := &NetworkConfig{
-			Name:         *content.Name,
-			PrefixedName: *content.Name,
-			Repository:   repoPath,
-			Owner:        owner,
-			Repo:         repo,
-			Path:         path.Join(netConfigPath, *content.Name),
-			URL:          *content.HTMLURL,
+			Name:           *content.Name,
+			PrefixedName:   *content.Name,
+			Repository:     repoPath,
+			Owner:          owner,
+			Repo:           repo,
+			Path:           path.Join(netConfigPath, *content.Name),
+			URL:            *content.HTMLURL,
+			ConfigYAMLPath: path.Join(netConfigPath, *content.Name, "metadata", "config.yaml"),
 		}
 
 		// Apply prefix if configured

@@ -19,7 +19,7 @@ Cartographoor follows a modular, provider-based architecture:
 
 1. **Discovery Service** — coordinates discovery, aggregates results, and identifies Ethereum clients.
 2. **Discovery Providers** — pluggable sources that discover networks:
-   - `github` — scans the `network-configs/` directory of configured repositories.
+   - `github` — scans the `network-configs/` directory of configured repositories, or `networks/<family>/<short>/` for repositories with `layout: networks`.
    - `static` — hardcoded networks (mainnet, sepolia, hoodi, …) defined in config.
 3. **Storage Providers** — store the discovery results (currently AWS S3 / S3-compatible stores).
 
@@ -48,6 +48,8 @@ Cartographoor uses a configuration file to determine:
 - S3 bucket details for storing the results
 
 For GitHub sources, the service identifies networks by checking for directories within the `network-configs/` path of specified repositories, then enriches each network with metadata parsed from its configuration files.
+
+Repositories with `layout: networks`, such as `ethpandaops/ethereum-devnets`, keep each network in `networks/<family>/<short>/` instead. The network's `network.yaml` gives its name (`<family>-<short>`) and image overrides, its rendered `kubernetes/config/values.yaml` gives its domain and config files, and its `config.yaml` comes from `https://config.<network>.ethpandaops.io/metadata/config.yaml`, falling back to `config/network-config/config.yaml` in the repository. A network without `kubernetes/config/values.yaml` is reported as inactive. Such a repository's `families` entries replace its repository-level `namePrefix`, `displayName`, `description`, `image`, and `links`: each family gets its own `networkMetadata` entry, keyed by the family name.
 
 ### Requirements
 
@@ -132,6 +134,16 @@ discovery:
         links:
           - title: "EIP-7594: PeerDAS"
             url: "https://eips.ethereum.org/EIPS/eip-7594"
+
+      # A repository with one directory per network under networks/<family>/<short>/,
+      # named by the `name` in its network.yaml (e.g. pilot-devnet-0). Metadata is per family.
+      - name: ethpandaops/ethereum-devnets
+        layout: networks
+        families:
+          - name: pilot
+            displayName: Pilot Devnets
+            description: "Pilot devnets."
+            image: https://ethpandaops.io/img/bal.jpg
 
 # S3 storage configuration
 storage:
