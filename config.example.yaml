@@ -28,6 +28,13 @@ discovery:
           - title: "EOF Specification"
             url: "https://notes.ethereum.org/@ipsilon/evm-object-format-overview"
 
+      # Repository layout (default: template-devnets, networks under network-configs/<name>).
+      # ethereum-devnets finds networks under networks/<family>/<name>, named <family>-<name>,
+      # and retired ones under networks-archive/<family>/<name>.
+      - name: ethpandaops/ethereum-devnets
+        layout: ethereum-devnets
+        displayName: Ethereum Devnets
+
     # GitHub API token (REQUIRED)
     # token: ghp_your_github_token
 

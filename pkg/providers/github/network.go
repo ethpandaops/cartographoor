@@ -31,6 +31,9 @@ type NetworkConfig struct {
 		Clients []discovery.ClientImage
 		Tools   []discovery.ToolImage
 	}
+	Layout string
+	// ConfigYAMLPath is the repository path of the network's consensus layer config.yaml.
+	ConfigYAMLPath string
 }
 
 // checkSelfHostedDNS checks if the network uses a self-hosted DNS server.
@@ -52,26 +55,15 @@ func (p *Provider) checkSelfHostedDNS(
 	return false
 }
 
-// checkHiveAvailability checks if the hive is available for a network.
+// checkHiveAvailability checks if the hive is available for a hive group such as fusaka-devnet-5.
 func (p *Provider) checkHiveAvailability(
 	ctx context.Context,
-	owner, repo, networkName string,
+	group string,
 ) (string, error) {
-	// Example: fusaka-devnets -> fusaka
-	devnetid := strings.ReplaceAll(repo, "-devnets", "")
-
-	hiveURL := fmt.Sprintf(
-		"https://hive.ethpandaops.io/#/group/%s-%s",
-		devnetid,
-		networkName,
-	)
+	hiveURL := fmt.Sprintf("https://hive.ethpandaops.io/#/group/%s", group)
 
 	// Check if the hive test listing file is available.
-	hiveListingURL := fmt.Sprintf(
-		"https://hive.ethpandaops.io/%s-%s/listing.jsonl",
-		devnetid,
-		networkName,
-	)
+	hiveListingURL := fmt.Sprintf("https://hive.ethpandaops.io/%s/listing.jsonl", group)
 
 	resp, err := p.httpClient.Get(hiveListingURL)
 	if err != nil {
@@ -81,7 +73,7 @@ func (p *Provider) checkHiveAvailability(
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("hive is not available for network: %s", networkName)
+		return "", fmt.Errorf("hive is not available for network: %s", group)
 	}
 
 	return hiveURL, nil
@@ -123,6 +115,11 @@ func (p *Provider) createNetwork(ctx context.Context, config *NetworkConfig) dis
 			// Add service URLs
 			network.ServiceURLs = p.getServiceURLs(ctx, config.Domain)
 
+			// The devnet spec link points at a template-devnets network-configs directory, which this layout lacks.
+			if config.Layout == LayoutEthereumDevnets {
+				network.ServiceURLs.DevnetSpec = ""
+			}
+
 			// Add GenesisConfig if we have config files
 			if len(config.ConfigFiles) > 0 {
 				network.GenesisConfig = p.buildGenesisConfig(config)
@@ -144,7 +141,9 @@ func (p *Provider) createNetwork(ctx context.Context, config *NetworkConfig) dis
 		}
 
 		// Try to extract chainId, genesisTime, genesisDelay, fork epochs and blob schedule from config.yaml
-		chainID, genesisTime, genesisDelay, forks, blobSchedule, err := p.parseConfigYAML(ctx, config.Owner, config.Repo, config.Name)
+		chainID, genesisTime, genesisDelay, forks, blobSchedule, err := p.parseConfigYAML(
+			ctx, config.Owner, config.Repo, config.ConfigYAMLPath, config.Name,
+		)
 		if err == nil {
 			// Set the ChainID in the Network struct
 			network.ChainID = chainID

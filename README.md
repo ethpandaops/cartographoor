@@ -19,7 +19,7 @@ Cartographoor follows a modular, provider-based architecture:
 
 1. **Discovery Service** — coordinates discovery, aggregates results, and identifies Ethereum clients.
 2. **Discovery Providers** — pluggable sources that discover networks:
-   - `github` — scans the `network-configs/` directory of configured repositories.
+   - `github` — scans the networks directories of configured repositories (`network-configs/` by default, or `networks/` and `networks-archive/` for the `ethereum-devnets` layout).
    - `static` — hardcoded networks (mainnet, sepolia, hoodi, …) defined in config.
 3. **Storage Providers** — store the discovery results (currently AWS S3 / S3-compatible stores).
 
@@ -47,7 +47,7 @@ Cartographoor uses a configuration file to determine:
 - Where to look for network configurations
 - S3 bucket details for storing the results
 
-For GitHub sources, the service identifies networks by checking for directories within the `network-configs/` path of specified repositories, then enriches each network with metadata parsed from its configuration files.
+For GitHub sources, the service identifies networks by checking for directories within the `network-configs/` path of specified repositories, then enriches each network with metadata parsed from its configuration files. A repository with `layout: ethereum-devnets` is read like ethpandaops/ethereum-devnets instead: each `networks/<family>/<name>/` is the active network `<family>-<name>`, each `networks-archive/<family>/<name>/` an inactive one, and its images come from `defaults/images.yaml` overridden by the network's `network.yaml`.
 
 ### Requirements
 

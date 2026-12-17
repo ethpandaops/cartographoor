@@ -98,8 +98,25 @@ func (p *Provider) discoverRepositoryNetworks(
 		"owner":      owner,
 		"repo":       repo,
 		"namePrefix": namePrefix,
+		"layout":     repoConfig.Layout,
 	}).Info("Discovering networks in repository")
 
+	switch repoConfig.Layout {
+	case "", LayoutTemplateDevnets:
+		return p.discoverTemplateDevnetsNetworks(ctx, githubClient, repoPath, namePrefix, owner, repo)
+	case LayoutEthereumDevnets:
+		return p.discoverEthereumDevnetsNetworks(ctx, githubClient, repoPath, namePrefix, owner, repo)
+	default:
+		return nil, fmt.Errorf("unknown repository layout %q", repoConfig.Layout)
+	}
+}
+
+// discoverTemplateDevnetsNetworks discovers networks in a repository laid out like ethpandaops/template-devnets.
+func (p *Provider) discoverTemplateDevnetsNetworks(
+	ctx context.Context,
+	githubClient *gh.Client,
+	repoPath, namePrefix, owner, repo string,
+) (map[string]discovery.Network, error) {
 	// Check if network-configs directory exists
 	netConfigPath := networkConfigDir
 
@@ -117,13 +134,15 @@ func (p *Provider) discoverRepositoryNetworks(
 		}
 
 		networkConfig := &NetworkConfig{
-			Name:         *content.Name,
-			PrefixedName: *content.Name,
-			Repository:   repoPath,
-			Owner:        owner,
-			Repo:         repo,
-			Path:         path.Join(netConfigPath, *content.Name),
-			URL:          *content.HTMLURL,
+			Name:           *content.Name,
+			PrefixedName:   *content.Name,
+			Repository:     repoPath,
+			Owner:          owner,
+			Repo:           repo,
+			Path:           path.Join(netConfigPath, *content.Name),
+			URL:            *content.HTMLURL,
+			Layout:         LayoutTemplateDevnets,
+			ConfigYAMLPath: path.Join(netConfigPath, *content.Name, "metadata", "config.yaml"),
 		}
 
 		// Apply prefix if configured
