@@ -3,7 +3,6 @@ package github
 import (
 	"context"
 	"fmt"
-	"path"
 	"strconv"
 	"strings"
 
@@ -21,11 +20,8 @@ type chainTiming struct {
 // parseConfigYAML extracts chainId, genesisTime, genesisDelay, fork epochs and blob schedule from config.yaml file.
 func (p *Provider) parseConfigYAML(
 	ctx context.Context,
-	owner, repo, networkName string,
+	owner, repo, configPath, networkName string,
 ) (chainID uint64, genesisTime uint64, genesisDelay uint64, forks *discovery.ForksConfig, blobSchedule []discovery.BlobSchedule, err error) {
-	// Construct path to config.yaml
-	configPath := path.Join(networkConfigDir, networkName, "metadata", "config.yaml")
-
 	// Try to get file content
 	fileContent, _, _, err := p.githubClient.Repositories.GetContents(ctx, owner, repo, configPath, nil)
 	if err != nil {

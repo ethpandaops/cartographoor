@@ -262,6 +262,11 @@ discovery:
   github:
     # List of repositories to check for networks
     repositories:
+      - name: ethpandaops/ethereum-devnets
+        layout: ethereum-devnets
+        displayName: Ethereum Devnets
+        description: "Devnets managed from the ethereum-devnets monorepo, one directory per network under networks/<family>/<name>."
+        image: https://ethpandaops.io/img/bal.jpg
       - name: ethpandaops/hegota-devnets
         namePrefix: hegota-
         displayName: Hegota Devnets

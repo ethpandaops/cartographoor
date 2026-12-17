@@ -3,6 +3,7 @@ package github
 import (
 	"context"
 	"path"
+	"strings"
 
 	"github.com/ethpandaops/cartographoor/pkg/discovery"
 	gh "github.com/google/go-github/v53/github"
@@ -59,7 +60,8 @@ func (p *Provider) getNetworkDetails(
 
 	var err error
 
-	hiveURL, err = p.checkHiveAvailability(ctx, owner, repo, networkName)
+	// Example: devnet-5 in fusaka-devnets -> fusaka-devnet-5
+	hiveURL, err = p.checkHiveAvailability(ctx, strings.ReplaceAll(repo, "-devnets", "")+"-"+networkName)
 	if err != nil {
 		p.log.WithFields(logrus.Fields{
 			"repo":    repo,

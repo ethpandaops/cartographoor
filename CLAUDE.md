@@ -9,7 +9,7 @@ Alongside the core network discovery, the binary ships additional generators tha
 Cartographoor follows a modular, provider-based architecture driven by Viper-based YAML configuration with environment variable substitution.
 
 - **Discovery Service** (`pkg/discovery`): orchestrates discovery across providers, manages intervals/scheduling, aggregates results, and reports errors. Also performs client discovery/identification (`clients.go`).
-- **Discovery Providers** (`pkg/providers/*`): pluggable sources implementing the `discovery.Provider` interface. Currently `github` (scans `network-configs/` directories) and `static` (hardcoded networks like mainnet/sepolia/hoodi from config).
+- **Discovery Providers** (`pkg/providers/*`): pluggable sources implementing the `discovery.Provider` interface. Currently `github` (scans `network-configs/` directories, or `networks/<family>/<name>` for the `ethereum-devnets` layout) and `static` (hardcoded networks like mainnet/sepolia/hoodi from config).
 - **Storage Providers** (`pkg/storage/s3`): upload discovery results to S3 / S3-compatible stores. Supports download too (used by downstream generators).
 - **Generators** (consume the data, run as separate subcommands):
   - `pkg/inventory` — generates a network inventory from Dora APIs, with optional DNS validation.

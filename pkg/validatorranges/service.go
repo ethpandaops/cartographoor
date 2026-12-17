@@ -93,14 +93,21 @@ func (s *Service) processNetwork(ctx context.Context, networkName string, networ
 
 // buildNetworkRanges gathers every validator range source for a network, or returns nil when none has data.
 func (s *Service) buildNetworkRanges(ctx context.Context, networkName string, network discovery.Network) *ValidatorRanges {
+	var (
+		ethpandaopsRanges *ValidatorRanges
+		err               error
+	)
+
 	// Fetch from ethpandaops repository
-	ethpandaopsRanges, err := s.fetchEthpandaopsRanges(ctx, networkName, network)
-	if err != nil {
-		s.logger.WithFields(logrus.Fields{
-			"network": networkName,
-			"error":   err,
-		}).Warn("Failed to fetch ethpandaops ranges")
-		// Continue even if ethpandaops fetch fails
+	if hasRepositoryInventory(network) {
+		ethpandaopsRanges, err = s.fetchEthpandaopsRanges(ctx, networkName, network)
+		if err != nil {
+			s.logger.WithFields(logrus.Fields{
+				"network": networkName,
+				"error":   err,
+			}).Warn("Failed to fetch ethpandaops ranges")
+			// Continue even if ethpandaops fetch fails
+		}
 	}
 
 	// Fetch from additional sources if configured
@@ -260,6 +267,13 @@ func (s *Service) uploadToS3(ctx context.Context, networkName string, data *Vali
 	}
 
 	return nil
+}
+
+// hasRepositoryInventory reports whether a network has an ansible inventory.ini to fetch: static networks use
+// ethpandaops/ansible, and template-devnets repositories keep one per network-configs/<name>. Other layouts publish
+// their ranges only through the config service.
+func hasRepositoryInventory(network discovery.Network) bool {
+	return network.Repository == "" || strings.HasPrefix(network.Path, "network-configs/")
 }
 
 // inventoryDirName maps e.g. glamsterdam-devnet-8 in ethpandaops/glamsterdam-devnets to devnet-8.

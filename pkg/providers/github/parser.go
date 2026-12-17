@@ -14,6 +14,12 @@ const (
 	active               = "active"
 	inactive             = "inactive"
 	unknown              = "unknown"
+
+	// LayoutTemplateDevnets is a repository like ethpandaops/template-devnets: one network per network-configs/<name>.
+	LayoutTemplateDevnets = "template-devnets"
+	// LayoutEthereumDevnets is a repository like ethpandaops/ethereum-devnets: one network per
+	// networks/<family>/<name>, named <family>-<name>, moved to networks-archive/ when retired.
+	LayoutEthereumDevnets = "ethereum-devnets"
 )
 
 // parseValuesYaml decodes the content of values.yaml and extracts config file paths and domain.
