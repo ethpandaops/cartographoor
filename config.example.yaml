@@ -31,8 +31,11 @@ discovery:
       # Repository layout (default: template-devnets, networks under network-configs/<name>).
       # ethereum-devnets finds networks under networks/<family>/<name>, named <family>-<name>,
       # and retired ones under networks-archive/<family>/<name>.
+      # excludeFamilies skips whole families, e.g. "pilot" drops every pilot-<name> network.
       - name: ethpandaops/ethereum-devnets
         layout: ethereum-devnets
+        excludeFamilies:
+          - pilot
         displayName: Ethereum Devnets
 
     # GitHub API token (REQUIRED)

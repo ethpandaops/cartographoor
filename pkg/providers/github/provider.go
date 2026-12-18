@@ -99,13 +99,16 @@ func (p *Provider) discoverRepositoryNetworks(
 		"repo":       repo,
 		"namePrefix": namePrefix,
 		"layout":     repoConfig.Layout,
+		"exclude":    repoConfig.ExcludeFamilies,
 	}).Info("Discovering networks in repository")
 
 	switch repoConfig.Layout {
 	case "", LayoutTemplateDevnets:
 		return p.discoverTemplateDevnetsNetworks(ctx, githubClient, repoPath, namePrefix, owner, repo)
 	case LayoutEthereumDevnets:
-		return p.discoverEthereumDevnetsNetworks(ctx, githubClient, repoPath, namePrefix, owner, repo)
+		return p.discoverEthereumDevnetsNetworks(
+			ctx, githubClient, repoPath, namePrefix, owner, repo, repoConfig.ExcludeFamilies,
+		)
 	default:
 		return nil, fmt.Errorf("unknown repository layout %q", repoConfig.Layout)
 	}

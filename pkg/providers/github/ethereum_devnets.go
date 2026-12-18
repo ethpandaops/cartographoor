@@ -43,13 +43,18 @@ func (p *Provider) discoverEthereumDevnetsNetworks(
 	ctx context.Context,
 	githubClient *gh.Client,
 	repoPath, namePrefix, owner, repo string,
+	excludeFamilies []string,
 ) (map[string]discovery.Network, error) {
-	live, err := p.listEthereumDevnetsNetworks(ctx, githubClient, owner, repo, ethereumDevnetsNetworksDir, active)
+	live, err := p.listEthereumDevnetsNetworks(
+		ctx, githubClient, owner, repo, ethereumDevnetsNetworksDir, active, excludeFamilies,
+	)
 	if err != nil {
 		return nil, err
 	}
 
-	archived, err := p.listEthereumDevnetsNetworks(ctx, githubClient, owner, repo, ethereumDevnetsArchiveDir, inactive)
+	archived, err := p.listEthereumDevnetsNetworks(
+		ctx, githubClient, owner, repo, ethereumDevnetsArchiveDir, inactive, excludeFamilies,
+	)
 	if err != nil && !isNotFound(err) {
 		return nil, err
 	}
@@ -112,11 +117,13 @@ func (p *Provider) discoverEthereumDevnetsNetworks(
 	return networks, nil
 }
 
-// listEthereumDevnetsNetworks lists the networks under baseDir/<family>/<name>, named <family>-<name>.
+// listEthereumDevnetsNetworks lists the networks under baseDir/<family>/<name>, named <family>-<name>,
+// skipping the families in excludeFamilies.
 func (p *Provider) listEthereumDevnetsNetworks(
 	ctx context.Context,
 	githubClient *gh.Client,
 	owner, repo, baseDir, status string,
+	excludeFamilies []string,
 ) ([]ethereumDevnetsNetwork, error) {
 	_, families, _, err := githubClient.Repositories.GetContents(ctx, owner, repo, baseDir, nil)
 	if err != nil {
@@ -126,7 +133,7 @@ func (p *Provider) listEthereumDevnetsNetworks(
 	var networks []ethereumDevnetsNetwork
 
 	for _, family := range families {
-		if family.GetType() != "dir" {
+		if family.GetType() != "dir" || slices.Contains(excludeFamilies, family.GetName()) {
 			continue
 		}
 

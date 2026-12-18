@@ -264,6 +264,9 @@ discovery:
     repositories:
       - name: ethpandaops/ethereum-devnets
         layout: ethereum-devnets
+        # pilot-* networks are internal test networks for the ethereum-devnets setup.
+        excludeFamilies:
+          - pilot
         displayName: Ethereum Devnets
         description: "Devnets managed from the ethereum-devnets monorepo, one directory per network under networks/<family>/<name>."
         image: https://ethpandaops.io/img/bal.jpg
