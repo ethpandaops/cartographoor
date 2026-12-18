@@ -47,7 +47,7 @@ Cartographoor uses a configuration file to determine:
 - Where to look for network configurations
 - S3 bucket details for storing the results
 
-For GitHub sources, the service identifies networks by checking for directories within the `network-configs/` path of specified repositories, then enriches each network with metadata parsed from its configuration files. A repository with `layout: ethereum-devnets` is read like ethpandaops/ethereum-devnets instead: each `networks/<family>/<name>/` is the active network `<family>-<name>`, each `networks-archive/<family>/<name>/` an inactive one, and its images come from `defaults/images.yaml` overridden by the network's `network.yaml`.
+For GitHub sources, the service identifies networks by checking for directories within the `network-configs/` path of specified repositories, then enriches each network with metadata parsed from its configuration files. A repository with `layout: ethereum-devnets` is read like ethpandaops/ethereum-devnets instead: each `networks/<family>/<name>/` is the active network `<family>-<name>`, each `networks-archive/<family>/<name>/` an inactive one, and its images come from `defaults/images.yaml` overridden by the network's `network.yaml`. Its `excludeFamilies` option skips whole families, such as `pilot`, in both directories.
 
 ### Requirements
 
