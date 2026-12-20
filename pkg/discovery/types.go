@@ -127,6 +127,8 @@ type GitHubRepositoryConfig struct {
 	Links       []Link `mapstructure:"links"`
 	// Layout is how the repository arranges its networks: "template-devnets" (the default) or "ethereum-devnets".
 	Layout string `mapstructure:"layout"`
+	// ExcludeFamilies lists network families (networks/<family>/) to skip. Only the ethereum-devnets layout has families.
+	ExcludeFamilies []string `mapstructure:"excludeFamilies"`
 }
 
 // StaticNetworkConfig represents the configuration for a static network.

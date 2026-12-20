@@ -5,8 +5,10 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -115,6 +117,19 @@ func TestProvider_DiscoverEthereumDevnetsLayoutWithPrefix(t *testing.T) {
 
 	require.Contains(t, networks, "eth-orb-devnet-0")
 	assert.Equal(t, "orb-devnet-0", networks["eth-orb-devnet-0"].Name)
+}
+
+func TestProvider_DiscoverEthereumDevnetsLayoutExcludeFamilies(t *testing.T) {
+	networks, err := discoverEthereumDevnets(t, mockEthereumDevnetsAPI(t, true), discovery.GitHubRepositoryConfig{
+		Name:            "ethpandaops/ethereum-devnets",
+		Layout:          LayoutEthereumDevnets,
+		ExcludeFamilies: []string{"pilot"},
+	})
+	require.NoError(t, err)
+
+	// Both the live pilot-devnet-3 and the archived pilot-devnet-0 are dropped.
+	assert.Equal(t, []string{"orb-devnet-0"}, slices.Collect(maps.Keys(networks)))
+	assert.Equal(t, "active", networks["orb-devnet-0"].Status)
 }
 
 func TestProvider_DiscoverUnknownLayout(t *testing.T) {
