@@ -338,6 +338,10 @@ func extractTags(groups []string) []string {
 			tags = append(tags, "cl:grandine")
 		}
 
+		if strings.Contains(group, "ethlambda") {
+			tags = append(tags, "cl:ethlambda")
+		}
+
 		// Check for validator client tags
 		if strings.Contains(group, "validator") {
 			tags = append(tags, "vc:validator")
