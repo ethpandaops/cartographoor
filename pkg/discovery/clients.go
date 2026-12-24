@@ -13,6 +13,7 @@ const (
 	CLNimbus     = "nimbus"
 	CLTeku       = "teku"
 	CLGrandine   = "grandine"
+	CLEthlambda  = "ethlambda"
 	ELNethermind = "nethermind"
 	ELNimbusel   = "nimbusel"
 	ELBesu       = "besu"
@@ -30,7 +31,7 @@ const (
 
 var (
 	// Buckets of known clients.
-	CLClients = []string{CLLighthouse, CLPrysm, CLLodestar, CLNimbus, CLTeku, CLGrandine}
+	CLClients = []string{CLLighthouse, CLPrysm, CLLodestar, CLNimbus, CLTeku, CLGrandine, CLEthlambda}
 	ELClients = []string{ELNethermind, ELNimbusel, ELBesu, ELGeth, ELReth, ELErigon, ELEthereumJS, ELEthrex}
 
 	// DefaultDisplayNames maps clients to their default display names.
@@ -41,6 +42,7 @@ var (
 		CLNimbus:     "Nimbus",
 		CLTeku:       "Teku",
 		CLGrandine:   "Grandine",
+		CLEthlambda:  "ethlambda",
 		ELNethermind: "Nethermind",
 		ELNimbusel:   "NimbusEL",
 		ELBesu:       "Besu",
@@ -59,6 +61,7 @@ var (
 		CLNimbus:     "status-im/nimbus-eth2",
 		CLTeku:       "ConsenSys/teku",
 		CLGrandine:   "grandinetech/grandine",
+		CLEthlambda:  "lambdaclass/ethlambda",
 		ELNethermind: "NethermindEth/nethermind",
 		ELNimbusel:   "status-im/nimbus-eth1",
 		ELBesu:       "hyperledger/besu",
@@ -77,6 +80,7 @@ var (
 		CLNimbus:     "stable",
 		CLTeku:       "master",
 		CLGrandine:   "develop",
+		CLEthlambda:  "main",
 		ELNethermind: "master",
 		ELNimbusel:   "master",
 		ELBesu:       "main",
@@ -94,6 +98,7 @@ var (
 		CLLodestar:   "https://lodestar.chainsafe.io/",
 		CLNimbus:     "https://nimbus.team/",
 		CLGrandine:   "https://grandine.io/",
+		CLEthlambda:  "https://ethlambda.xyz/",
 		ELNethermind: "https://nethermind.io/",
 		ELNimbusel:   "https://nimbus.team/",
 		ELBesu:       "https://hyperledger.org/",
@@ -111,6 +116,7 @@ var (
 		CLLodestar:   "https://chainsafe.github.io/lodestar/",
 		CLNimbus:     "https://nimbus.guide/index.html",
 		CLGrandine:   "https://docs.grandine.io/",
+		CLEthlambda:  "https://docs.ethlambda.xyz/",
 		ELNethermind: "https://docs.nethermind.io/",
 		ELNimbusel:   "https://nimbus.guide/index.html",
 		ELBesu:       "https://besu.hyperledger.org/",

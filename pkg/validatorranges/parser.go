@@ -313,6 +313,10 @@ func extractTags(groups []string) []string {
 			tags = append(tags, "el:reth")
 		}
 
+		if strings.Contains(group, "ethrex") {
+			tags = append(tags, "el:ethrex")
+		}
+
 		// Check for consensus layer tags
 		if strings.Contains(group, "lighthouse") {
 			tags = append(tags, "cl:lighthouse")
@@ -336,6 +340,10 @@ func extractTags(groups []string) []string {
 
 		if strings.Contains(group, "grandine") {
 			tags = append(tags, "cl:grandine")
+		}
+
+		if strings.Contains(group, "ethlambda") {
+			tags = append(tags, "cl:ethlambda")
 		}
 
 		// Check for validator client tags
