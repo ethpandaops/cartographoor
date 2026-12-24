@@ -336,18 +336,18 @@ grandine-besu-1 ansible_host=192.168.1.1 validator_start=0 validator_end=8
 			wantErr: false,
 		},
 		{
-			name: "ethlambda client tag extraction",
-			content: `[ethlambda_besu]
-ethlambda-besu-1 ansible_host=192.168.1.1 validator_start=0 validator_end=8
+			name: "ethlambda and ethrex client tag extraction",
+			content: `[ethlambda_ethrex]
+ethlambda-ethrex-1 ansible_host=192.168.1.1 validator_start=0 validator_end=8
 `,
 			sourceURL:   "https://example.com/inventory.ini",
 			sourceName:  "ethpandaops",
 			rangeOffset: 0,
 			want: &ValidatorRanges{
 				Nodes: map[string]*Node{
-					"ethlambda-besu-1": {
-						Groups:     []string{"ethlambda_besu"},
-						Tags:       []string{"el:besu", "cl:ethlambda"},
+					"ethlambda-ethrex-1": {
+						Groups:     []string{"ethlambda_ethrex"},
+						Tags:       []string{"el:ethrex", "cl:ethlambda"},
 						Attributes: map[string]any{},
 						ValidatorRanges: []*ValidatorRange{
 							{Start: 0, End: 8},
@@ -359,11 +359,11 @@ ethlambda-besu-1 ansible_host=192.168.1.1 validator_start=0 validator_end=8
 					TotalCount: 8,
 				},
 				Groups: map[string][]string{
-					"ethlambda_besu": {"ethlambda-besu-1"},
+					"ethlambda_ethrex": {"ethlambda-ethrex-1"},
 				},
 				Tags: map[string][]string{
-					"el:besu":      {"ethlambda-besu-1"},
-					"cl:ethlambda": {"ethlambda-besu-1"},
+					"el:ethrex":    {"ethlambda-ethrex-1"},
+					"cl:ethlambda": {"ethlambda-ethrex-1"},
 				},
 				Metadata: &Metadata{
 					Sources: []string{"https://example.com/inventory.ini"},
